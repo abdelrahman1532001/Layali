@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="neutral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#07161b" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ليالي">
+<title>ليالي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2307161b'/%3E%3Cpath d='M40 13a19 19 0 1 0 0 38 15 15 0 0 1 0-38z' fill='%23e3b463'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --font: "Noto Kufi Arabic","Noto Sans Arabic","Cairo","Tajawal","Noto Naskh Arabic","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+    --r: 22px;
+  }
+  html[data-theme="neutral"]{
+    --bg:#f2efe9; --bg-2:#fbfaf7; --card:#ffffff; --brd:rgba(35,48,58,.10);
+    --ink:#1e2b33; --ink-2:#55646d; --muted:#8b979e;
+    --accent:#33616f; --accent-2:#24485a; --accent-ink:#ffffff; --soft:rgba(51,97,111,.09);
+    --shadow:0 1px 2px rgba(20,30,40,.05), 0 10px 28px rgba(20,30,40,.06);
+  }
+  html[data-theme="ramadan"]{
+    --bg:#07161b; --bg-2:#0b2126; --card:rgba(255,255,255,.048); --brd:rgba(227,180,99,.17);
+    --ink:#f4eee2; --ink-2:#c2cec9; --muted:#8ba09c;
+    --accent:#e3b463; --accent-2:#b8893c; --accent-ink:#0a1a1e; --soft:rgba(227,180,99,.13);
+    --shadow:0 1px 0 rgba(255,255,255,.035) inset, 0 16px 38px rgba(0,0,0,.34);
+  }
+  html[data-theme="eid"]{
+    --bg:#fbf6ec; --bg-2:#fffdf7; --card:#ffffff; --brd:rgba(14,143,126,.16);
+    --ink:#2a2018; --ink-2:#6b5a49; --muted:#9a8875;
+    --accent:#0e8f7e; --accent-2:#0a6f62; --accent-ink:#ffffff; --soft:rgba(14,143,126,.10);
+    --shadow:0 1px 2px rgba(90,60,20,.06), 0 12px 30px rgba(90,60,20,.08);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; padding:0; min-height:100vh;
+    font-family:var(--font); background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition:background .45s ease, color .45s ease;
+  }
+  button{font-family:inherit}
+
+  /* ---------- decoration ---------- */
+  .deco{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  .deco svg{position:absolute; display:block}
+  .d-crescent{top:-56px; left:-56px; width:250px; height:250px; color:var(--accent); opacity:.12}
+  .d-band{top:0; left:0; width:100%; height:118px; color:var(--accent); opacity:.085;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 55%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 55%,transparent 100%);}
+  html[data-theme="ramadan"] .d-band{display:none}
+  html[data-theme="eid"] .d-crescent{display:none}
+  html[data-theme="neutral"] .d-band{display:none}
+  html[data-theme="neutral"] .d-crescent{opacity:.07}
+  html[data-theme="ramadan"] .deco::before{
+    content:""; position:absolute; inset:0;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 9%, rgba(255,255,255,.55), transparent 100%),
+      radial-gradient(1.2px 1.2px at 27% 3.5%, rgba(255,255,255,.35), transparent 100%),
+      radial-gradient(1.9px 1.9px at 47% 12%, rgba(255,255,255,.42), transparent 100%),
+      radial-gradient(1.2px 1.2px at 63% 5%, rgba(255,255,255,.3), transparent 100%),
+      radial-gradient(1.6px 1.6px at 83% 15%, rgba(255,255,255,.4), transparent 100%),
+      radial-gradient(1.1px 1.1px at 93% 6%, rgba(255,255,255,.3), transparent 100%),
+      radial-gradient(1.4px 1.4px at 6% 27%, rgba(255,255,255,.26), transparent 100%),
+      radial-gradient(1.2px 1.2px at 72% 25%, rgba(255,255,255,.24), transparent 100%),
+      radial-gradient(ellipse 95% 36% at 62% -8%, rgba(227,180,99,.20), transparent 72%);
+  }
+
+  /* ---------- layout ---------- */
+  .wrap{position:relative; z-index:2; max-width:520px; margin:0 auto;
+    padding:calc(16px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom));}
+
+  .top{display:flex; align-items:center; gap:9px; margin:4px 2px 20px}
+  .top .mark{width:25px; height:25px; color:var(--accent); flex:0 0 auto}
+  .top .brand{font-size:19px; font-weight:700; letter-spacing:.2px}
+  .top .tag{font-size:11.5px; color:var(--muted); margin-inline-start:auto; padding-top:3px}
+
+  .card{background:var(--card); border:1px solid var(--brd); border-radius:var(--r); box-shadow:var(--shadow)}
+
+  .today{padding:17px 19px 18px}
+  .today .lab{font-size:11.5px; color:var(--muted); letter-spacing:.5px; margin-bottom:7px}
+  .today .greg{font-size:clamp(19px,5.6vw,24px); font-weight:700; line-height:1.45; letter-spacing:-.2px}
+  .today .hij{display:inline-block; font-size:12.5px; font-weight:700; color:var(--accent);
+    background:var(--soft); border-radius:999px; padding:5px 11px; margin-top:9px}
+
+  .spot{position:relative; overflow:hidden; margin-top:13px; padding:19px 19px 18px}
+  .spot .head{display:flex; align-items:baseline; gap:8px}
+  .spot .lab{font-size:11.5px; color:var(--muted); letter-spacing:.5px; margin-inline-start:auto}
+  .spot .nm{font-size:17px; font-weight:700; color:var(--ink)}
+  .big{display:flex; align-items:baseline; gap:7px; margin:6px 0 4px}
+  .big .n{
+    font-size:clamp(48px,14vw,64px); font-weight:800; line-height:1.02; letter-spacing:-2px;
+    background:linear-gradient(178deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    font-feature-settings:"tnum";
+  }
+  .big .u{font-size:15px; font-weight:700; color:var(--ink-2)}
+  .big.is-today .n{font-size:clamp(34px,10vw,44px); letter-spacing:-1px}
+  .spot .when{font-size:12.5px; color:var(--muted); line-height:1.6}
+  .spot .when b{color:var(--ink-2); font-weight:600}
+
+  .sec{display:flex; align-items:center; gap:10px; margin:26px 3px 11px}
+  .sec h2{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.7px; margin:0}
+  .sec .line{flex:1; height:1px; background:var(--brd)}
+  .add{font-size:12.5px; font-weight:700; color:var(--accent); background:var(--soft);
+    border:1px solid var(--brd); border-radius:999px; padding:7px 13px; cursor:pointer}
+  .add:active{transform:scale(.97)}
+
+  .row{display:flex; align-items:center; gap:12px; width:100%; text-align:start;
+    background:var(--card); border:1px solid var(--brd); border-radius:18px;
+    padding:13px 15px; margin-bottom:9px; color:inherit; font-size:inherit; cursor:pointer;
+    box-shadow:var(--shadow); transition:transform .12s ease}
+  .row:active{transform:scale(.986)}
+  .row .info{flex:1; min-width:0}
+  .row .nm{display:block; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row .dt{display:block; font-size:11.5px; color:var(--muted); margin-top:3px}
+  .row .badge{flex:0 0 auto; font-size:12px; font-weight:700; color:var(--accent);
+    background:var(--soft); border-radius:999px; padding:7px 11px; min-width:78px; text-align:center; white-space:nowrap}
+  .row .badge b{font-size:14.5px; font-weight:800}
+  .row.is-today .badge{background:var(--accent); color:var(--accent-ink)}
+  .row.is-past{opacity:.55}
+  .row.is-past .badge{color:var(--muted); background:transparent; border:1px solid var(--brd)}
+
+  .empty{font-size:12.5px; color:var(--muted); text-align:center; line-height:1.7;
+    padding:16px 14px; border:1px dashed var(--brd); border-radius:18px}
+
+  .foot{margin:28px 6px 0; font-size:11px; line-height:1.8; color:var(--muted); text-align:center}
+  .foot .sep{opacity:.5; margin:0 5px}
+
+  /* ---------- sheet ---------- */
+  .back{position:fixed; inset:0; z-index:8; background:rgba(4,10,12,.5); opacity:0;
+    pointer-events:none; transition:opacity .26s ease; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px)}
+  .back.on{opacity:1; pointer-events:auto}
+  .sheet{position:fixed; left:0; right:0; bottom:0; z-index:9; max-width:520px; margin:0 auto;
+    background:var(--bg-2); color:var(--ink); border-radius:24px 24px 0 0;
+    border-top:1px solid var(--brd);
+    padding:14px 18px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(104%); transition:transform .3s cubic-bezier(.2,.85,.25,1);
+    box-shadow:0 -14px 44px rgba(0,0,0,.32)}
+  .sheet.on{transform:translateY(0)}
+  .grip{width:38px; height:4px; border-radius:99px; background:var(--brd); margin:0 auto 12px}
+  .sh-h{font-size:14.5px; font-weight:700; margin:0 2px 14px}
+  .fld{display:block; margin-bottom:11px}
+  .fld span{display:block; font-size:11.5px; color:var(--muted); margin-bottom:6px}
+  .fld input{width:100%; font-family:inherit; font-size:15px; padding:12px 13px; border-radius:14px;
+    border:1px solid var(--brd); background:var(--bg); color:var(--ink); -webkit-appearance:none; appearance:none}
+  .fld input:focus{outline:2px solid var(--accent); outline-offset:1px}
+  .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .btn{flex:1 1 auto; font-size:14px; font-weight:700; border-radius:14px; padding:13px 15px;
+    border:1px solid transparent; cursor:pointer; min-width:88px}
+  .btn.pri{background:var(--accent); color:var(--accent-ink)}
+  .btn.gho{background:transparent; color:var(--ink-2); border-color:var(--brd)}
+  .btn.dng{background:transparent; color:#c8483f; border-color:rgba(200,72,63,.35)}
+  .btn.wide{flex:1 0 100%}
+  .btn:active{transform:scale(.985)}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+</style>
+</head>
+<body>
+
+<div class="deco" aria-hidden="true">
+  <svg class="d-band" preserveAspectRatio="none" viewBox="0 0 400 132">
+    <defs>
+      <pattern id="girih" width="44" height="44" patternUnits="userSpaceOnUse">
+        <path d="M22 3 26.5 17.5 41 22 26.5 26.5 22 41 17.5 26.5 3 22 17.5 17.5Z" fill="none" stroke="currentColor" stroke-width="1"/>
+        <circle cx="22" cy="22" r="2" fill="currentColor" opacity=".55"/>
+      </pattern>
+    </defs>
+    <rect width="400" height="132" fill="url(#girih)"/>
+  </svg>
+  <svg class="d-crescent" viewBox="0 0 200 200" aria-hidden="true">
+    <path d="M124 22a78 78 0 1 0 0 156 62 62 0 0 1 0-156z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <circle cx="150" cy="52" r="2.6" fill="currentColor" opacity=".7"/>
+  </svg>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 2.4a9.6 9.6 0 1 0 0 19.2 7.6 7.6 0 0 1 0-19.2z" fill="currentColor"/></svg>
+    <div class="brand">ليالي</div>
+    <div class="tag">التاريخ والمناسبات</div>
+  </div>
+
+  <section class="card today">
+    <div class="lab">النهاردة</div>
+    <div class="greg" id="greg"></div>
+    <div class="hij" id="hij"></div>
+  </section>
+
+  <section class="card spot" id="spot" hidden>
+    <div class="head">
+      <span class="nm" id="spotName"></span>
+      <span class="lab" id="spotLab">أقرب مناسبة</span>
+    </div>
+    <div class="big" id="spotBig"><span class="n" id="spotNum"></span><span class="u" id="spotUnit">يوم</span></div>
+    <div class="when" id="spotWhen"></div>
+  </section>
+
+  <div class="sec"><h2>المناسبات</h2><div class="line"></div></div>
+  <div id="occs"></div>
+
+  <div class="sec"><h2>عداداتك</h2><div class="line"></div><button class="add" id="addBtn" type="button">+ ضيف عداد</button></div>
+  <div id="custs"></div>
+
+  <div class="foot">
+    التواريخ الهجرية على تقويم أم القرى، وممكن تختلف يوم حسب الرؤية.<br>
+    دوس على أي مناسبة عشان تحطّ التاريخ اللي إنت عايزه. التطبيق شغال أوفلاين.
+  </div>
+</div>
+
+<div class="back" id="back"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="grip"></div>
+  <div class="sh-h" id="shTitle">تعديل التاريخ</div>
+  <label class="fld" id="fldName" hidden><span>اسم المناسبة</span><input type="text" id="inName" maxlength="40" placeholder="مثلاً: عيد ميلاد ماما"></label>
+  <label class="fld"><span>التاريخ</span><input type="date" id="inDate"></label>
+  <div class="acts">
+    <button class="btn pri" id="btnSave" type="button">حفظ</button>
+    <button class="btn gho" id="btnReset" type="button">رجّع الافتراضي</button>
+    <button class="btn dng" id="btnDel" type="button">امسح</button>
+    <button class="btn gho wide" id="btnCancel" type="button">إلغاء</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ data engine ============ */
+  var OCC = [
+    {id:"ramadan",  name:"رمضان",           hm:9,  hd:1,  theme:"ramadan"},
+    {id:"eid_fitr", name:"عيد الفطر",        hm:10, hd:1,  theme:"eid"},
+    {id:"eid_adha", name:"عيد الأضحى",       hm:12, hd:10, theme:"eid"},
+    {id:"arafah",   name:"يوم عرفة",         hm:12, hd:9,  theme:"eid"},
+    {id:"muharram", name:"رأس السنة الهجرية", hm:1,  hd:1,  theme:"neutral"},
+    {id:"ashura",   name:"عاشوراء",          hm:1,  hd:10, theme:"neutral"},
+    {id:"mawlid",   name:"المولد النبوي",     hm:3,  hd:12, theme:"neutral"}
+  ];
+
+  var LS = "layali.v1";
+
+  function dayNum(y,m,d){ return Math.round(Date.UTC(y,m-1,d)/86400000); }
+  function fromNum(n){ var t=new Date(n*86400000); return {y:t.getUTCFullYear(), m:t.getUTCMonth()+1, d:t.getUTCDate()}; }
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function isoOf(n){ var g=fromNum(n); return g.y+"-"+pad2(g.m)+"-"+pad2(g.d); }
+  function numFromIso(s){ var p=s.split("-").map(Number); return dayNum(p[0],p[1],p[2]); }
+  function localDate(n){ var g=fromNum(n); return new Date(g.y, g.m-1, g.d, 12); }
+
+  var Q = new URLSearchParams(location.search);
+  var forced = Q.get("d");
+
+  var today;
+  if(forced && /^\d{4}-\d{2}-\d{2}$/.test(forced)){
+    var fp = forced.split("-").map(Number);
+    today = {y:fp[0], m:fp[1], d:fp[2]};
+  } else {
+    var now = new Date();
+    today = {y:now.getFullYear(), m:now.getMonth()+1, d:now.getDate()};
+  }
+  var T = dayNum(today.y, today.m, today.d);
+
+  /* Hijri conversion: Umm al-Qura from the browser's own ICU, with a tabular fallback */
+  var HF = null;
+  try{
+    HF = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {day:"numeric", month:"numeric", year:"numeric", timeZone:"UTC"});
+    var probe = HF.formatToParts(new Date(Date.UTC(2026,11,10,12)));
+    var okProbe = probe.some(function(p){ return p.type==="year" && parseInt(p.value,10) > 1400; });
+    if(!okProbe) HF = null;
+  }catch(e){ HF = null; }
+
+  function tabular(n){
+    var jd = n + 2440588, l = jd - 1948440 + 10632;
+    var n2 = Math.floor((l-1)/10631);
+    l = l - 10631*n2 + 354;
+    var j = Math.floor((10985-l)/5316)*Math.floor((50*l)/17719) + Math.floor(l/5670)*Math.floor((43*l)/15238);
+    l = l - Math.floor((30-j)/15)*Math.floor((17719*j)/50) - Math.floor(j/16)*Math.floor((15238*j)/43) + 29;
+    var m = Math.floor((24*l)/709);
+    var d = l - Math.floor((709*m)/24);
+    return {y:30*n2 + j - 30, m:m, d:d};
+  }
+
+  var hcache = {};
+  function hijri(n){
+    if(hcache[n]) return hcache[n];
+    var out = null;
+    if(HF){
+      var parts = HF.formatToParts(new Date(n*86400000 + 43200000)), o = {};
+      for(var i=0;i<parts.length;i++){
+        var t = parts[i].type;
+        if(t==="day" || t==="month" || t==="year") o[t] = parseInt(parts[i].value,10);
+      }
+      if(o.year && o.month && o.day) out = {y:o.year, m:o.month, d:o.day};
+    }
+    if(!out) out = tabular(n);
+    hcache[n] = out;
+    return out;
+  }
+
+  /* nearest upcoming occurrence of every occasion, one pass */
+  function nextAll(){
+    var out = {}, left = OCC.length, i, j, h;
+    for(i=0; i<=800 && left>0; i++){
+      h = hijri(T+i);
+      for(j=0; j<OCC.length; j++){
+        var o = OCC[j];
+        if(out[o.id]) continue;
+        if(o.hm===h.m && o.hd===h.d){ out[o.id] = {n:T+i, hy:h.y}; left--; }
+      }
+    }
+    return out;
+  }
+
+  /* ============ state ============ */
+  var state = {overrides:{}, custom:[]};
+  try{
+    var raw = localStorage.getItem(LS);
+    if(raw){
+      var s = JSON.parse(raw);
+      if(s && typeof s==="object"){
+        if(s.overrides && typeof s.overrides==="object") state.overrides = s.overrides;
+        if(Array.isArray(s.custom)) state.custom = s.custom.filter(function(c){ return c && c.id && c.name && /^\d{4}-\d{2}-\d{2}$/.test(c.date||""); });
+      }
+    }
+  }catch(e){}
+  function persist(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+
+  /* ============ formatting ============ */
+  var F = {
+    greg:  new Intl.DateTimeFormat("ar-EG", {weekday:"long", day:"numeric", month:"long", year:"numeric"}),
+    short: new Intl.DateTimeFormat("ar-EG", {day:"numeric", month:"long", year:"numeric"}),
+    hij:   new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {day:"numeric", month:"long", year:"numeric"}),
+    num:   new Intl.NumberFormat("ar-EG", {useGrouping:false})
+  };
+  function arNum(n){ return F.num.format(n); }
+  function hijriText(n){
+    try{ return F.hij.format(localDate(n)); }
+    catch(e){
+      var h = hijri(n), M = ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+      return arNum(h.d)+" "+(M[h.m-1]||"")+" "+arNum(h.y)+" هـ";
+    }
+  }
+  function shortText(n){ return F.short.format(localDate(n)); }
+
+  /* ============ model ============ */
+  function buildList(){
+    var nx = nextAll(), list = [];
+    OCC.forEach(function(o){
+      var base = nx[o.id];
+      if(!base) return;
+      var target = base.n, custom = false;
+      var ov = state.overrides[o.id];
+      if(ov && typeof ov.n==="number" && ov.hy===base.hy){ target = ov.n; custom = true; }
+      list.push({kind:"occ", id:o.id, name:o.name, theme:o.theme, n:target, hy:base.hy, def:base.n, custom:custom});
+    });
+    state.custom.forEach(function(c){
+      var n = numFromIso(c.date);
+      list.push({kind:"custom", id:c.id, name:c.name, theme:"neutral", n:n, iso:c.date, custom:true});
+    });
+    list.forEach(function(e){
+      e.days = e.n - T;
+      if(e.kind === "occ" && insideEid(e.id)) e.days = 0;
+    });
+    return list;
+  }
+
+  /* ============ theme ============ */
+  var THEME_COLOR = {ramadan:"#07161b", eid:"#fbf6ec", neutral:"#f2efe9"};
+  function applyTheme(name){
+    document.documentElement.setAttribute("data-theme", name);
+    document.documentElement.style.colorScheme = (name === "ramadan") ? "dark" : "light";
+    var m = document.getElementById("themeColor");
+    if(m) m.setAttribute("content", THEME_COLOR[name] || "#f2efe9");
+  }
+  function themeFor(occs){
+    var f = Q.get("t");
+    if(f==="ramadan" || f==="eid" || f==="neutral") return f;
+    var h = hijri(T);
+    if(h.m === 9) return "ramadan";                                   /* inside Ramadan */
+    if(h.m === 10 && h.d <= 3) return "eid";                           /* Eid al-Fitr days */
+    if(h.m === 12 && h.d >= 10 && h.d <= 13) return "eid";             /* Eid al-Adha days */
+    return occs.length ? occs[0].theme : "neutral";
+  }
+
+  /* true while today is inside the Eid days themselves */
+  function insideEid(id){
+    var h = hijri(T);
+    if(id === "eid_fitr") return h.m === 10 && h.d <= 3;
+    if(id === "eid_adha") return h.m === 12 && h.d >= 10 && h.d <= 13;
+    return false;
+  }
+
+  /* ============ render ============ */
+  var elGreg = document.getElementById("greg");
+  var elHij  = document.getElementById("hij");
+  var elSpot = document.getElementById("spot");
+  var elOccs = document.getElementById("occs");
+  var elCust = document.getElementById("custs");
+
+  function makeRow(e){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "row" + (e.days===0 ? " is-today" : "") + (e.days<0 ? " is-past" : "");
+    b.setAttribute("data-kind", e.kind);
+    b.setAttribute("data-id", e.id);
+
+    var info = document.createElement("span");
+    info.className = "info";
+    var nm = document.createElement("span");
+    nm.className = "nm";
+    nm.textContent = e.name;
+    var dt = document.createElement("span");
+    dt.className = "dt";
+    dt.textContent = e.kind==="occ" ? shortText(e.n) : shortText(e.n);
+    info.appendChild(nm); info.appendChild(dt);
+
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    if(e.days < 0){ badge.textContent = "عدّت"; }
+    else if(e.days === 0){ badge.textContent = "النهاردة"; }
+    else {
+      var bnum = document.createElement("b");
+      bnum.textContent = arNum(e.days);
+      badge.appendChild(bnum);
+      badge.appendChild(document.createTextNode(" يوم"));
+    }
+
+    b.appendChild(info); b.appendChild(badge);
+    return b;
+  }
+
+  function render(){
+    var list = buildList();
+    var occs = list.filter(function(e){ return e.kind==="occ"; }).sort(function(a,b){ return a.days-b.days; });
+    var custs = list.filter(function(e){ return e.kind==="custom"; }).sort(function(a,b){
+      var ap = a.days<0 ? 1 : 0, bp = b.days<0 ? 1 : 0;
+      if(ap!==bp) return ap-bp;
+      return a.days-b.days;
+    });
+
+    applyTheme(themeFor(occs));
+
+    elGreg.textContent = F.greg.format(localDate(T));
+    elHij.textContent  = hijriText(T);
+
+    /* spotlight */
+    var top = occs[0];
+    if(top){
+      elSpot.hidden = false;
+      var isToday = top.days === 0;
+      document.getElementById("spotLab").textContent  = isToday ? "مناسبة النهاردة" : "أقرب مناسبة";
+      document.getElementById("spotName").textContent = top.name;
+      var big = document.getElementById("spotBig");
+      big.className = "big" + (isToday ? " is-today" : "");
+      document.getElementById("spotNum").textContent  = isToday ? "النهاردة" : arNum(top.days);
+      document.getElementById("spotUnit").textContent = isToday ? "" : "يوم";
+      var when = document.getElementById("spotWhen");
+      when.textContent = "";
+      var strong = document.createElement("b");
+      strong.textContent = shortText(top.n);
+      when.appendChild(strong);
+      when.appendChild(document.createTextNode(" · " + hijriText(top.n)));
+    } else {
+      elSpot.hidden = true;
+    }
+
+    /* lists */
+    elOccs.textContent = "";
+    occs.forEach(function(e){ elOccs.appendChild(makeRow(e)); });
+
+    elCust.textContent = "";
+    if(custs.length === 0){
+      var em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "لسه مفيش عدادات من عندك. دوس «+ ضيف عداد» وحط أي يوم يهمك.";
+      elCust.appendChild(em);
+    } else {
+      custs.forEach(function(e){ elCust.appendChild(makeRow(e)); });
+    }
+  }
+
+  /* ============ sheet ============ */
+  var sheet   = document.getElementById("sheet");
+  var back    = document.getElementById("back");
+  var shTitle = document.getElementById("shTitle");
+  var fldName = document.getElementById("fldName");
+  var inName  = document.getElementById("inName");
+  var inDate  = document.getElementById("inDate");
+  var btnSave = document.getElementById("btnSave");
+  var btnReset= document.getElementById("btnReset");
+  var btnDel  = document.getElementById("btnDel");
+  var btnCancel = document.getElementById("btnCancel");
+  var editing = null;
+
+  function openSheet(mode, entry){
+    editing = {mode:mode, entry:entry || null};
+    fldName.hidden = (mode !== "custom" && mode !== "new");
+    btnReset.hidden = (mode !== "occ");
+    btnDel.hidden = (mode !== "custom");
+
+    if(mode === "occ"){
+      shTitle.textContent = entry.name;
+      inDate.value = isoOf(entry.n);
+    } else if(mode === "custom"){
+      shTitle.textContent = "تعديل العداد";
+      inName.value = entry.name;
+      inDate.value = entry.iso;
+    } else {
+      shTitle.textContent = "عداد جديد";
+      inName.value = "";
+      inDate.value = isoOf(T);
+    }
+
+    back.classList.add("on");
+    sheet.classList.add("on");
+  }
+  function closeSheet(){
+    back.classList.remove("on");
+    sheet.classList.remove("on");
+    editing = null;
+  }
+
+  function saveSheet(){
+    if(!editing) return;
+    var v = inDate.value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ inDate.focus(); return; }
+
+    if(editing.mode === "occ"){
+      var e = editing.entry;
+      if(isoOf(e.n) === v) delete state.overrides[e.id];
+      else state.overrides[e.id] = {n: numFromIso(v), hy: e.hy};
+    } else if(editing.mode === "custom"){
+      var c = null;
+      for(var i=0;i<state.custom.length;i++){ if(state.custom[i].id === editing.entry.id) c = state.custom[i]; }
+      if(c){
+        var nm = inName.value.trim().slice(0,40);
+        c.name = nm || "مناسبة";
+        c.date = v;
+      }
+    } else {
+      var name = inName.value.trim().slice(0,40) || "مناسبة";
+      state.custom.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:name, date:v});
+    }
+    persist(); closeSheet(); render();
+  }
+
+  btnSave.addEventListener("click", saveSheet);
+
+  btnReset.addEventListener("click", function(){
+    if(!editing || editing.mode !== "occ") return;
+    delete state.overrides[editing.entry.id];
+    persist(); closeSheet(); render();
+  });
+
+  btnDel.addEventListener("click", function(){
+    if(!editing || editing.mode !== "custom") return;
+    state.custom = state.custom.filter(function(c){ return c.id !== editing.entry.id; });
+    persist(); closeSheet(); render();
+  });
+
+  btnCancel.addEventListener("click", closeSheet);
+  back.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && sheet.classList.contains("on")) closeSheet();
+    if(ev.key === "Enter" && sheet.classList.contains("on") && ev.target === inName) saveSheet();
+  });
+
+  document.getElementById("addBtn").addEventListener("click", function(){ openSheet("new"); });
+
+  document.addEventListener("click", function(ev){
+    var row = ev.target.closest ? ev.target.closest(".row") : null;
+    if(!row) return;
+    var kind = row.getAttribute("data-kind"), id = row.getAttribute("data-id");
+    var list = buildList();
+    for(var i=0;i<list.length;i++){
+      if(list[i].kind === kind && list[i].id === id){ openSheet(kind, list[i]); return; }
+    }
+  });
+
+  /* ============ offline shell (only when served over http/https) ============ */
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+
+  /* ============ go ============ */
+  applyTheme(themeFor(buildList().filter(function(e){ return e.kind==="occ"; }).sort(function(a,b){ return a.days-b.days; })));
+  render();
+})();
+</script>
+</body>
+</html>
