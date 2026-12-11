@@ -1,4 +1,4 @@
-const CACHE = "layali-v1";
+const CACHE = "layali-v2";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./icon-180.png"];
 
 self.addEventListener("install", function(e){
@@ -11,8 +11,27 @@ self.addEventListener("activate", function(e){
   }).then(function(){ return self.clients.claim(); }));
 });
 
+/* page loads go to the network first, so a new version lands; everything else stays cache-first for offline */
 self.addEventListener("fetch", function(e){
   if (e.request.method !== "GET") return;
+
+  var isPage = e.request.mode === "navigate" || (e.request.headers.get("accept") || "").indexOf("text/html") !== -1;
+
+  if (isPage) {
+    e.respondWith(
+      fetch(e.request).then(function(res){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
+        return res;
+      }).catch(function(){
+        return caches.match(e.request, { ignoreSearch: true }).then(function(hit){
+          return hit || caches.match("./index.html");
+        });
+      })
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function(hit){
       if (hit) return hit;
