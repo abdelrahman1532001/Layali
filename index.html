@@ -161,9 +161,41 @@
   .btn:active{transform:scale(.985)}
   :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
   @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+
+  /* ---------- file link, gate, notices ---------- */
+  .linkbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--soft); border:1px dashed var(--brd); border-radius:16px;
+    padding:11px 13px; margin:0 0 13px; font-size:12px; line-height:1.65; color:var(--ink-2)}
+  .linkbar .lb-t{flex:1 1 150px}
+  .linkbar .lb-b{flex:0 0 auto; font-family:inherit; font-size:11.5px; font-weight:700; color:var(--accent);
+    background:transparent; border:1px solid var(--brd); border-radius:999px; padding:6px 11px; cursor:pointer}
+  .migrate{padding:15px 16px 16px; margin:0 0 13px}
+  .migrate .mg-t{font-size:13.5px; font-weight:700; margin-bottom:5px}
+  .migrate .mg-p{font-size:12px; line-height:1.7; color:var(--ink-2)}
+  .migrate .acts{margin-top:11px}
+  .migrate .btn{font-size:13px; padding:11px 13px; min-width:0}
+  .fnote{margin-top:7px}
+  .gate{position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:22px;
+    background:var(--bg); color:var(--ink)}
+  body.gated .wrap{display:none}
+  .gate-card{width:100%; max-width:340px; padding:23px 19px 20px; text-align:center}
+  .gate-card .gmark{width:30px; height:30px; color:var(--accent); margin:0 auto 11px; display:block}
+  .gate-card .gt{font-size:19px; font-weight:700; margin-bottom:9px}
+  .gate-card .gp{font-size:12.5px; line-height:1.8; color:var(--ink-2)}
+  .gate-card .acts{margin-top:16px}
+  .gate-card .btn{font-size:13.5px; padding:12px 14px}
+  .unsaved{position:fixed; left:0; right:0; bottom:0; z-index:12; max-width:520px; margin:0 auto;
+    display:flex; align-items:center; gap:10px;
+    background:#c8483f; color:#fff; font-size:12px; line-height:1.5;
+    padding:11px 14px calc(11px + env(safe-area-inset-bottom))}
+  body.has-unsaved .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .unsaved span{flex:1}
+  .unsaved button{flex:0 0 auto; font-family:inherit; font-size:12px; font-weight:700; color:#fff;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:999px;
+    padding:7px 12px; cursor:pointer}
 </style>
 </head>
-<body>
+<body class="gated">
 
 <div class="deco" aria-hidden="true">
   <svg class="d-band" preserveAspectRatio="none" viewBox="0 0 400 132">
@@ -187,6 +219,20 @@
     <div class="brand">ليالي</div>
     <div class="tag">التاريخ والمناسبات</div>
   </div>
+
+  <div class="linkbar" id="linkbar" hidden>
+    <span class="lb-t" id="lbText"></span>
+    <button class="lb-b" id="lbOpen" type="button">عندك ملف؟ افتحه</button>
+  </div>
+
+  <section class="card migrate" id="migrate" hidden>
+    <div class="mg-t">في عدادات محفوظة في المتصفح من الأول</div>
+    <div class="mg-p" id="migP">تحب أنقلها لملف ليالي.json قبل ما أمسحها؟</div>
+    <div class="acts">
+      <button class="btn pri" id="migYes" type="button">انقلها للملف</button>
+      <button class="btn gho" id="migNo" type="button">لا، امسحها</button>
+    </div>
+  </section>
 
   <section class="card today">
     <div class="lab">النهاردة</div>
@@ -212,7 +258,25 @@
   <div class="foot">
     التواريخ الهجرية على تقويم أم القرى، وممكن تختلف يوم حسب الرؤية.<br>
     دوس على أي مناسبة عشان تحطّ التاريخ اللي إنت عايزه. التطبيق شغال أوفلاين.
+    <div class="fnote" id="fnote"></div>
   </div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="gate-card card">
+    <svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 2.4a9.6 9.6 0 1 0 0 19.2 7.6 7.6 0 0 1 0-19.2z" fill="currentColor"/></svg>
+    <div class="gt" id="gateTitle">ليالي</div>
+    <div class="gp" id="gateText">بيفتح الملف…</div>
+    <div class="acts" id="gateActs" hidden>
+      <button class="btn pri wide" id="gateA" type="button">افتح الملف</button>
+      <button class="btn gho wide" id="gateB" type="button" hidden>ملف جديد</button>
+    </div>
+  </div>
+</div>
+
+<div class="unsaved" id="unsaved" hidden>
+  <span id="unsavedText">مش عارف أحفظ في الملف.</span>
+  <button id="unsavedBtn" type="button">حاول تاني</button>
 </div>
 
 <div class="back" id="back"></div>
@@ -317,19 +381,354 @@
     return out;
   }
 
-  /* ============ state ============ */
+  /* ============ storage: one JSON file, no localStorage ============ */
+  var FILE_NAME = "layali.json";
+  var DB_NAME = "layali-fs", DB_STORE = "kv", HKEY = "handle";
+
   var state = {overrides:{}, custom:[]};
-  try{
-    var raw = localStorage.getItem(LS);
-    if(raw){
-      var s = JSON.parse(raw);
-      if(s && typeof s==="object"){
-        if(s.overrides && typeof s.overrides==="object") state.overrides = s.overrides;
-        if(Array.isArray(s.custom)) state.custom = s.custom.filter(function(c){ return c && c.id && c.name && /^\d{4}-\d{2}-\d{2}$/.test(c.date||""); });
-      }
+  var fileHandle = null;
+  var gateHandlers = {a:null, b:null};
+  var migData = null;
+
+  function emptyState(){ return {overrides:{}, custom:[]}; }
+
+  /* accept our own file shape, and anything older/looser, without throwing */
+  function normalize(o){
+    var s = emptyState(), src = null;
+    if(!o || typeof o !== "object") return s;
+    if(o.overrides || o.custom) src = o;
+    else if(o.data && typeof o.data === "object") src = o.data;
+    else return s;
+    if(src.overrides && typeof src.overrides === "object"){
+      Object.keys(src.overrides).forEach(function(k){
+        var v = src.overrides[k];
+        if(v && typeof v.n === "number" && typeof v.hy === "number") s.overrides[k] = {n:v.n, hy:v.hy};
+      });
     }
-  }catch(e){}
-  function persist(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+    if(Array.isArray(src.custom)){
+      s.custom = src.custom.filter(function(c){
+        return c && c.id && c.name && /^\d{4}-\d{2}-\d{2}$/.test(c.date || "");
+      }).map(function(c){ return {id:String(c.id), name:String(c.name).slice(0,40), date:c.date}; });
+    }
+    return s;
+  }
+
+  function payload(){
+    return JSON.stringify({app:"layali", version:1, overrides:state.overrides, custom:state.custom}, null, 2) + "\n";
+  }
+
+  /* IndexedDB keeps the file handle only. The data itself never lives in the browser. */
+  var dbp = null;
+  function db(){
+    if(dbp) return dbp;
+    dbp = new Promise(function(res, rej){
+      if(!window.indexedDB){ rej(new Error("no-idb")); return; }
+      var r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = function(){ try{ r.result.createObjectStore(DB_STORE); }catch(e){} };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error || new Error("idb")); };
+    });
+    return dbp;
+  }
+  function kvGet(k){
+    return db().then(function(d){
+      return new Promise(function(res, rej){
+        var g = d.transaction(DB_STORE, "readonly").objectStore(DB_STORE).get(k);
+        g.onsuccess = function(){ res(g.result); };
+        g.onerror = function(){ rej(g.error); };
+      });
+    }).catch(function(){ return undefined; });
+  }
+  function kvSet(k, v){
+    return db().then(function(d){
+      return new Promise(function(res, rej){
+        var tx = d.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(v, k);
+        tx.oncomplete = function(){ res(true); };
+        tx.onerror = function(){ rej(tx.error); };
+      });
+    }).catch(function(){ return false; });
+  }
+
+  /* ---- file system access ---- */
+  function hasPicker(){ return typeof window.showSaveFilePicker === "function"; }
+  var JSON_TYPES = [{description:"ملف ليالي", accept:{"application/json":[".json"]}}];
+
+  function permOf(h){
+    if(!h || typeof h.queryPermission !== "function") return Promise.resolve("granted");
+    return h.queryPermission({mode:"readwrite"}).catch(function(){ return "denied"; });
+  }
+  function askPerm(h){
+    if(!h || typeof h.requestPermission !== "function") return Promise.resolve("granted");
+    return h.requestPermission({mode:"readwrite"}).catch(function(){ return "denied"; });
+  }
+  function readHandle(h){
+    return h.getFile().then(function(f){ return f.text(); }).then(function(txt){
+      if(!txt || !txt.trim()) return emptyState();
+      return normalize(JSON.parse(txt));
+    });
+  }
+  function writeHandle(h, body){
+    return h.createWritable().then(function(w){
+      return w.write(body).then(function(){ return w.close(); });
+    });
+  }
+
+  /* ---- strips and notices ---- */
+  function markLinked(){
+    var lb = document.getElementById("linkbar");
+    if(lb) lb.hidden = true;
+    var fn = document.getElementById("fnote");
+    if(fn) fn.textContent = "بيتحفظ في ملف " + ((fileHandle && fileHandle.name) || FILE_NAME);
+  }
+  function markUnlinked(){
+    var fn = document.getElementById("fnote");
+    if(fn) fn.textContent = "";
+    var lb = document.getElementById("linkbar");
+    if(!lb) return;
+    lb.hidden = false;
+    var t = document.getElementById("lbText"), b = document.getElementById("lbOpen");
+    if(hasPicker()){
+      t.textContent = "لسه مش مربوط بملف. أول ما تضيف أول عداد هيتعمل ملف " + FILE_NAME + " ويتحفظ فيه.";
+      b.hidden = false;
+    } else {
+      t.textContent = "المتصفح ده مش بيدعم الحفظ في ملف، فمش هينفع يتحفظ حاجة. افتح التطبيق من Chrome على الكمبيوتر، أو من Chrome جديد على أندرويد.";
+      b.hidden = true;
+    }
+  }
+  var unsavedFlag = false;
+  function setUnsaved(on, msg){
+    unsavedFlag = !!on;
+    document.body.classList.toggle("has-unsaved", !!on);
+    var bar = document.getElementById("unsaved");
+    if(!bar) return;
+    bar.hidden = !on;
+    if(on && msg) document.getElementById("unsavedText").textContent = msg;
+    var btn = document.getElementById("unsavedBtn");
+    if(btn) btn.hidden = !(on && hasPicker() && fileHandle);
+  }
+  window.addEventListener("beforeunload", function(ev){
+    if(!unsavedFlag) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+    return "";
+  });
+
+  /* ---- writes ---- */
+  function persist(){
+    if(!fileHandle) return Promise.resolve(false);
+    return writeHandle(fileHandle, payload()).then(function(){
+      setUnsaved(false);
+      return true;
+    }).catch(function(err){
+      var n = (err && err.name) || "";
+      if(n === "NotAllowedError" || n === "SecurityError") setUnsaved(true, "محتاج إذن تاني عشان أحفظ في الملف.");
+      else if(n === "NotFoundError") setUnsaved(true, "الملف مش موجود في نفس المكان، فمفيش حاجة اتحفظت.");
+      else setUnsaved(true, "مش عارف أحفظ في الملف، فمفيش حاجة اتحفظت.");
+      return false;
+    });
+  }
+
+  function linkFile(h){
+    fileHandle = h;
+    return kvSet(HKEY, h).then(function(){ markLinked(); return true; });
+  }
+
+  /* the file is created at the first write, not as a separate step */
+  function ensureFile(){
+    if(fileHandle) return Promise.resolve(true);
+    if(!hasPicker()){
+      markUnlinked();
+      setUnsaved(true, "المتصفح ده مش بيدعم الحفظ في ملف، فمفيش حاجة اتحفظت.");
+      return Promise.resolve(false);
+    }
+    var p;
+    try{ p = window.showSaveFilePicker({suggestedName: FILE_NAME, types: JSON_TYPES}); }
+    catch(e){ return Promise.resolve(false); }
+    return p.then(function(h){ return h ? linkFile(h) : false; }).catch(function(err){
+      var n = (err && err.name) || "";
+      /* a cancel is silent, but from a downloaded file the picker is blocked and he needs to know why */
+      if(location.protocol === "file:" && n !== ""){
+        setUnsaved(true, "الربط بملف مش شغال من ملف على الديسك. افتح التطبيق من لينك Pages عشان يتحفظ في " + FILE_NAME + ".");
+      }
+      return false;
+    });
+  }
+
+  /* ---- the gate: one screen, one job ---- */
+  function gate(text, aLabel, aFn, bLabel, bFn){
+    gateHandlers = {a:aFn || null, b:bFn || null};
+    document.getElementById("gateText").textContent = text;
+    var A = document.getElementById("gateA"), B = document.getElementById("gateB");
+    A.textContent = aLabel || "افتح الملف";
+    A.hidden = !aLabel;
+    B.textContent = bLabel || "";
+    B.hidden = !bLabel;
+    document.getElementById("gateActs").hidden = !(aLabel || bLabel);
+    document.getElementById("gate").hidden = false;
+    document.body.classList.add("gated");
+  }
+  function openApp(){
+    document.getElementById("gate").hidden = true;
+    document.body.classList.remove("gated");
+  }
+
+  function gatePerm(h){
+    gate("محتاج إذن تاني عشان أفتح الملف.", "افتح الملف", function(){
+      return askPerm(h).then(function(p){
+        if(p === "granted") return openStored(h);
+        gatePick("الإذن مرفوض. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
+        return false;
+      });
+    });
+  }
+  function gatePick(text){
+    gate(text, "افتح ملف", function(){
+      if(!hasPicker()){ gate("المتصفح ده مش بيدعم اختيار ملف. افتح التطبيق من Chrome.", null); return false; }
+      return window.showOpenFilePicker({multiple:false, types:JSON_TYPES}).then(function(a){
+        return a && a[0] ? openStored(a[0]) : false;
+      }).catch(function(){ return false; });
+    }, "ملف جديد", function(){
+      return ensureFile().then(function(ok){
+        if(!ok) return false;
+        state = emptyState();
+        openApp(); render();
+        return persist().then(function(){ openApp(); return true; });
+      });
+    });
+  }
+
+  function openStored(h){
+    fileHandle = h;
+    return readHandle(h).then(function(s){
+      state = s;
+      openApp(); markLinked(); render();
+      return true;
+    }).catch(function(err){
+      fileHandle = null;
+      var n = (err && err.name) || "";
+      if(n === "NotAllowedError" || n === "SecurityError") gatePerm(h);
+      else if(n === "NotFoundError") gatePick("الملف مش موجود في نفس المكان. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
+      else gatePick("الملف اللي في اللينك مش مقروء. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
+      return false;
+    });
+  }
+
+  function startUnlinked(){
+    openApp();
+    markUnlinked();
+    render();
+  }
+
+  function boot(){
+    var settled = false;
+    function go(fn){ if(settled) return; settled = true; fn(); }
+
+    migData = readOld();
+    if(migData) showMigrate();
+
+    /* never leave him on a blank screen if the browser's storage is broken */
+    var t = setTimeout(function(){ go(startUnlinked); }, 2000);
+
+    kvGet(HKEY).then(function(h){
+      if(!h){ clearTimeout(t); go(startUnlinked); return; }
+      clearTimeout(t);   /* a handle exists: open it, never fall back to an unlinked app */
+      return permOf(h).then(function(p){
+        if(p === "granted"){ go(function(){ openStored(h); }); return; }
+        if(p === "prompt"){ go(function(){ gatePerm(h); }); return; }
+        go(function(){ gatePick("الإذن مرفوض. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد."); });
+      });
+    }).catch(function(){
+      clearTimeout(t);
+      go(startUnlinked);
+    });
+  }
+
+  /* ---- the old localStorage copy: offered once, then gone ---- */
+  function readOld(){
+    try{
+      var raw = localStorage.getItem(LS);
+      if(!raw) return null;
+      var s = normalize(JSON.parse(raw));
+      if(Object.keys(s.overrides).length === 0 && s.custom.length === 0) return null;
+      return s;
+    }catch(e){ return null; }
+  }
+  function dropOld(){ try{ localStorage.removeItem(LS); }catch(e){} }
+
+  function mergeInto(dst, src){
+    Object.keys(src.overrides).forEach(function(k){
+      if(!dst.overrides[k]) dst.overrides[k] = src.overrides[k];
+    });
+    src.custom.forEach(function(c){
+      var dup = false;
+      for(var i=0;i<dst.custom.length;i++){
+        if(dst.custom[i].id === c.id || (dst.custom[i].name === c.name && dst.custom[i].date === c.date)){ dup = true; break; }
+      }
+      if(!dup) dst.custom.push({id:c.id, name:c.name, date:c.date});
+    });
+  }
+
+  function countLabel(n){
+    if(n === 1) return "عداد واحد";
+    if(n === 2) return "عدادين";
+    if(n <= 10) return arNum(n) + " عدادات";
+    return arNum(n) + " عداد";
+  }
+
+  function showMigrate(){
+    var card = document.getElementById("migrate");
+    if(!card) return;
+    var p = document.getElementById("migP");
+    var parts = [];
+    if(migData.custom.length) parts.push(countLabel(migData.custom.length));
+    if(Object.keys(migData.overrides).length) parts.push("تواريخ معدّلة");
+    if(p) p.textContent = "لقيت " + (parts.join(" و") || "بيانات") + ". أنقلها لملف " + FILE_NAME + " قبل ما أمسحها؟";
+    card.hidden = false;
+  }
+  function hideMigrate(){
+    var card = document.getElementById("migrate");
+    if(card) card.hidden = true;
+  }
+
+  document.getElementById("migYes").addEventListener("click", function(){
+    if(!migData) return;
+    ensureFile().then(function(ok){
+      if(!ok) return;
+      mergeInto(state, migData);
+      render();
+      return persist().then(function(saved){
+        if(!saved) return;
+        dropOld(); migData = null; hideMigrate(); render();
+      });
+    });
+  });
+  document.getElementById("migNo").addEventListener("click", function(){
+    dropOld(); migData = null; hideMigrate();
+  });
+
+  document.getElementById("gateA").addEventListener("click", function(){
+    if(gateHandlers.a) gateHandlers.a();
+  });
+  document.getElementById("gateB").addEventListener("click", function(){
+    if(gateHandlers.b) gateHandlers.b();
+  });
+  document.getElementById("unsavedBtn").addEventListener("click", function(){
+    var h = fileHandle;
+    if(!h) return;
+    askPerm(h).then(function(p){
+      if(p !== "granted"){ setUnsaved(true, "محتاج إذن تاني عشان أحفظ في الملف."); return; }
+      persist();
+    });
+  });
+  document.getElementById("lbOpen").addEventListener("click", function(){
+    if(!hasPicker()) return;
+    window.showOpenFilePicker({multiple:false, types:JSON_TYPES}).then(function(a){
+      if(a && a[0]) return openStored(a[0]);
+      return false;
+    }).catch(function(){ return false; });
+  });
+
 
   /* ============ formatting ============ */
   var F = {
@@ -531,37 +930,52 @@
     var v = inDate.value;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ inDate.focus(); return; }
 
-    if(editing.mode === "occ"){
-      var e = editing.entry;
-      if(isoOf(e.n) === v) delete state.overrides[e.id];
-      else state.overrides[e.id] = {n: numFromIso(v), hy: e.hy};
-    } else if(editing.mode === "custom"){
-      var c = null;
-      for(var i=0;i<state.custom.length;i++){ if(state.custom[i].id === editing.entry.id) c = state.custom[i]; }
-      if(c){
-        var nm = inName.value.trim().slice(0,40);
-        c.name = nm || "مناسبة";
+    var mode = editing.mode, entry = editing.entry;
+    var nm = inName.value.trim().slice(0,40) || "مناسبة";
+
+    /* nothing is changed until the file is there to write to */
+    ensureFile().then(function(ok){
+      if(!ok) return;
+
+      if(mode === "occ"){
+        if(isoOf(entry.n) === v) delete state.overrides[entry.id];
+        else state.overrides[entry.id] = {n: numFromIso(v), hy: entry.hy};
+      } else if(mode === "custom"){
+        var c = null;
+        for(var i=0;i<state.custom.length;i++){ if(state.custom[i].id === entry.id) c = state.custom[i]; }
+        if(!c) return;
+        c.name = nm;
         c.date = v;
+      } else {
+        state.custom.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:nm, date:v});
       }
-    } else {
-      var name = inName.value.trim().slice(0,40) || "مناسبة";
-      state.custom.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:name, date:v});
-    }
-    persist(); closeSheet(); render();
+      closeSheet(); render();
+      return persist();
+    });
   }
 
   btnSave.addEventListener("click", saveSheet);
 
   btnReset.addEventListener("click", function(){
     if(!editing || editing.mode !== "occ") return;
-    delete state.overrides[editing.entry.id];
-    persist(); closeSheet(); render();
+    var id = editing.entry.id;
+    ensureFile().then(function(ok){
+      if(!ok) return;
+      delete state.overrides[id];
+      closeSheet(); render();
+      return persist();
+    });
   });
 
   btnDel.addEventListener("click", function(){
     if(!editing || editing.mode !== "custom") return;
-    state.custom = state.custom.filter(function(c){ return c.id !== editing.entry.id; });
-    persist(); closeSheet(); render();
+    var id = editing.entry.id;
+    ensureFile().then(function(ok){
+      if(!ok) return;
+      state.custom = state.custom.filter(function(c){ return c.id !== id; });
+      closeSheet(); render();
+      return persist();
+    });
   });
 
   btnCancel.addEventListener("click", closeSheet);
@@ -593,6 +1007,7 @@
   /* ============ go ============ */
   applyTheme(themeFor(buildList().filter(function(e){ return e.kind==="occ"; }).sort(function(a,b){ return a.days-b.days; })));
   render();
+  boot();
 })();
 </script>
 </body>
