@@ -162,13 +162,7 @@
   :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
   @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
 
-  /* ---------- file link, gate, notices ---------- */
-  .linkbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-    background:var(--soft); border:1px dashed var(--brd); border-radius:16px;
-    padding:11px 13px; margin:0 0 13px; font-size:12px; line-height:1.65; color:var(--ink-2)}
-  .linkbar .lb-t{flex:1 1 150px}
-  .linkbar .lb-b{flex:0 0 auto; font-family:inherit; font-size:11.5px; font-weight:700; color:var(--accent);
-    background:transparent; border:1px solid var(--brd); border-radius:999px; padding:6px 11px; cursor:pointer}
+  /* ---------- migration offer, gate, notices ---------- */
   .migrate{padding:15px 16px 16px; margin:0 0 13px}
   .migrate .mg-t{font-size:13.5px; font-weight:700; margin-bottom:5px}
   .migrate .mg-p{font-size:12px; line-height:1.7; color:var(--ink-2)}
@@ -218,11 +212,6 @@
     <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 2.4a9.6 9.6 0 1 0 0 19.2 7.6 7.6 0 0 1 0-19.2z" fill="currentColor"/></svg>
     <div class="brand">ليالي</div>
     <div class="tag">التاريخ والمناسبات</div>
-  </div>
-
-  <div class="linkbar" id="linkbar" hidden>
-    <span class="lb-t" id="lbText"></span>
-    <button class="lb-b" id="lbOpen" type="button">عندك ملف؟ افتحه</button>
   </div>
 
   <section class="card migrate" id="migrate" hidden>
@@ -474,27 +463,10 @@
     });
   }
 
-  /* ---- strips and notices ---- */
+  /* ---- notices ---- */
   function markLinked(){
-    var lb = document.getElementById("linkbar");
-    if(lb) lb.hidden = true;
     var fn = document.getElementById("fnote");
     if(fn) fn.textContent = "بيتحفظ في ملف " + ((fileHandle && fileHandle.name) || FILE_NAME);
-  }
-  function markUnlinked(){
-    var fn = document.getElementById("fnote");
-    if(fn) fn.textContent = "";
-    var lb = document.getElementById("linkbar");
-    if(!lb) return;
-    lb.hidden = false;
-    var t = document.getElementById("lbText"), b = document.getElementById("lbOpen");
-    if(hasPicker()){
-      t.textContent = "لسه مش مربوط بملف. أول ما تضيف أول عداد هيتعمل ملف " + FILE_NAME + " ويتحفظ فيه.";
-      b.hidden = false;
-    } else {
-      t.textContent = "المتصفح ده مش بيدعم الحفظ في ملف، فمش هينفع يتحفظ حاجة. افتح التطبيق من Chrome على الكمبيوتر، أو من Chrome جديد على أندرويد.";
-      b.hidden = true;
-    }
   }
   var unsavedFlag = false;
   function setUnsaved(on, msg){
@@ -534,28 +506,7 @@
     return kvSet(HKEY, h).then(function(){ markLinked(); return true; });
   }
 
-  /* the file is created at the first write, not as a separate step */
-  function ensureFile(){
-    if(fileHandle) return Promise.resolve(true);
-    if(!hasPicker()){
-      markUnlinked();
-      setUnsaved(true, "المتصفح ده مش بيدعم الحفظ في ملف، فمفيش حاجة اتحفظت.");
-      return Promise.resolve(false);
-    }
-    var p;
-    try{ p = window.showSaveFilePicker({suggestedName: FILE_NAME, types: JSON_TYPES}); }
-    catch(e){ return Promise.resolve(false); }
-    return p.then(function(h){ return h ? linkFile(h) : false; }).catch(function(err){
-      var n = (err && err.name) || "";
-      /* a cancel is silent, but from a downloaded file the picker is blocked and he needs to know why */
-      if(location.protocol === "file:" && n !== ""){
-        setUnsaved(true, "الربط بملف مش شغال من ملف على الديسك. افتح التطبيق من لينك Pages عشان يتحفظ في " + FILE_NAME + ".");
-      }
-      return false;
-    });
-  }
-
-  /* ---- the gate: one screen, one job ---- */
+  /* ---- the gate: the app does not open without a file ---- */
   function gate(text, aLabel, aFn, bLabel, bFn){
     gateHandlers = {a:aFn || null, b:bFn || null};
     document.getElementById("gateText").textContent = text;
@@ -573,27 +524,50 @@
     document.body.classList.remove("gated");
   }
 
+  function gateNoFile(text){
+    gate(text || "مفيش ملف مربوط لسه. اعمل ملف جديد أو افتح ملف عندك.",
+      "اعمل ملف جديد", makeNewFile,
+      "افتح ملف موجود", openExisting);
+  }
+  function gateUnsupported(){
+    gate("المتصفح ده مش بيدعم الحفظ في ملف، فمش هينفع يتحفظ حاجة. افتح التطبيق من Chrome.", null);
+  }
+  function pickerFailed(err){
+    var n = (err && err.name) || "";
+    if(n === "AbortError") return;                      /* he closed the dialog */
+    if(location.protocol === "file:"){
+      gate("الربط بملف مش شغال من ملف على الديسك. افتح التطبيق من لينك Pages.", null);
+    }
+  }
+
+  function makeNewFile(){
+    if(!hasPicker()){ gateUnsupported(); return Promise.resolve(false); }
+    var p;
+    try{ p = window.showSaveFilePicker({suggestedName: FILE_NAME, types: JSON_TYPES}); }
+    catch(e){ pickerFailed(e); return Promise.resolve(false); }
+    return p.then(function(h){
+      if(!h) return false;
+      return linkFile(h).then(function(){
+        state = emptyState();
+        openApp(); render();
+        return persist().then(function(){ showMigrateIfAny(); return true; });
+      });
+    }).catch(function(err){ pickerFailed(err); return false; });
+  }
+
+  function openExisting(){
+    if(!hasPicker()){ gateUnsupported(); return Promise.resolve(false); }
+    return window.showOpenFilePicker({multiple:false, types:JSON_TYPES}).then(function(a){
+      return a && a[0] ? openStored(a[0]) : false;
+    }).catch(function(err){ pickerFailed(err); return false; });
+  }
+
   function gatePerm(h){
     gate("محتاج إذن تاني عشان أفتح الملف.", "افتح الملف", function(){
       return askPerm(h).then(function(p){
         if(p === "granted") return openStored(h);
-        gatePick("الإذن مرفوض. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
+        gateNoFile("الإذن مرفوض. اعمل ملف جديد أو افتح ملف عندك.");
         return false;
-      });
-    });
-  }
-  function gatePick(text){
-    gate(text, "افتح ملف", function(){
-      if(!hasPicker()){ gate("المتصفح ده مش بيدعم اختيار ملف. افتح التطبيق من Chrome.", null); return false; }
-      return window.showOpenFilePicker({multiple:false, types:JSON_TYPES}).then(function(a){
-        return a && a[0] ? openStored(a[0]) : false;
-      }).catch(function(){ return false; });
-    }, "ملف جديد", function(){
-      return ensureFile().then(function(ok){
-        if(!ok) return false;
-        state = emptyState();
-        openApp(); render();
-        return persist().then(function(){ openApp(); return true; });
       });
     });
   }
@@ -603,21 +577,16 @@
     return readHandle(h).then(function(s){
       state = s;
       openApp(); markLinked(); render();
+      showMigrateIfAny();
       return true;
     }).catch(function(err){
       fileHandle = null;
       var n = (err && err.name) || "";
       if(n === "NotAllowedError" || n === "SecurityError") gatePerm(h);
-      else if(n === "NotFoundError") gatePick("الملف مش موجود في نفس المكان. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
-      else gatePick("الملف اللي في اللينك مش مقروء. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد.");
+      else if(n === "NotFoundError") gateNoFile("الملف مش موجود في نفس المكان. اعمل ملف جديد أو افتح ملف عندك.");
+      else gateNoFile("الملف اللي في اللينك مش مقروء. اعمل ملف جديد أو افتح ملف عندك.");
       return false;
     });
-  }
-
-  function startUnlinked(){
-    openApp();
-    markUnlinked();
-    render();
   }
 
   function boot(){
@@ -625,26 +594,28 @@
     function go(fn){ if(settled) return; settled = true; fn(); }
 
     migData = readOld();
-    if(migData) showMigrate();
+
+    /* a browser without the file API can never link a file, so say it up front */
+    if(!hasPicker()){ gateUnsupported(); return; }
 
     /* never leave him on a blank screen if the browser's storage is broken */
-    var t = setTimeout(function(){ go(startUnlinked); }, 2000);
+    var t = setTimeout(function(){ go(gateNoFile); }, 2000);
 
     kvGet(HKEY).then(function(h){
-      if(!h){ clearTimeout(t); go(startUnlinked); return; }
-      clearTimeout(t);   /* a handle exists: open it, never fall back to an unlinked app */
+      if(!h){ clearTimeout(t); go(gateNoFile); return; }
+      clearTimeout(t);   /* a handle exists: open it, never open the app on an empty state */
       return permOf(h).then(function(p){
         if(p === "granted"){ go(function(){ openStored(h); }); return; }
         if(p === "prompt"){ go(function(){ gatePerm(h); }); return; }
-        go(function(){ gatePick("الإذن مرفوض. اختار ملف " + FILE_NAME + " تاني، أو ابدأ ملف جديد."); });
+        go(function(){ gateNoFile("الإذن مرفوض. اعمل ملف جديد أو افتح ملف عندك."); });
       });
     }).catch(function(){
       clearTimeout(t);
-      go(startUnlinked);
+      go(gateNoFile);
     });
   }
 
-  /* ---- the old localStorage copy: offered once, then gone ---- */
+  /* ---- the old localStorage copy: offered once, only once a file can take it ---- */
   function readOld(){
     try{
       var raw = localStorage.getItem(LS);
@@ -676,13 +647,14 @@
     return arNum(n) + " عداد";
   }
 
-  function showMigrate(){
+  function showMigrateIfAny(){
+    if(!migData || !fileHandle) return;
     var card = document.getElementById("migrate");
     if(!card) return;
-    var p = document.getElementById("migP");
     var parts = [];
     if(migData.custom.length) parts.push(countLabel(migData.custom.length));
     if(Object.keys(migData.overrides).length) parts.push("تواريخ معدّلة");
+    var p = document.getElementById("migP");
     if(p) p.textContent = "لقيت " + (parts.join(" و") || "بيانات") + ". أنقلها لملف " + FILE_NAME + " قبل ما أمسحها؟";
     card.hidden = false;
   }
@@ -692,15 +664,12 @@
   }
 
   document.getElementById("migYes").addEventListener("click", function(){
-    if(!migData) return;
-    ensureFile().then(function(ok){
-      if(!ok) return;
-      mergeInto(state, migData);
-      render();
-      return persist().then(function(saved){
-        if(!saved) return;
-        dropOld(); migData = null; hideMigrate(); render();
-      });
+    if(!migData || !fileHandle) return;
+    mergeInto(state, migData);
+    render();
+    return persist().then(function(saved){
+      if(!saved) return;
+      dropOld(); migData = null; hideMigrate(); render();
     });
   });
   document.getElementById("migNo").addEventListener("click", function(){
@@ -720,13 +689,6 @@
       if(p !== "granted"){ setUnsaved(true, "محتاج إذن تاني عشان أحفظ في الملف."); return; }
       persist();
     });
-  });
-  document.getElementById("lbOpen").addEventListener("click", function(){
-    if(!hasPicker()) return;
-    window.showOpenFilePicker({multiple:false, types:JSON_TYPES}).then(function(a){
-      if(a && a[0]) return openStored(a[0]);
-      return false;
-    }).catch(function(){ return false; });
   });
 
 
@@ -926,56 +888,43 @@
   }
 
   function saveSheet(){
-    if(!editing) return;
+    if(!editing || !fileHandle) return;
     var v = inDate.value;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ inDate.focus(); return; }
 
     var mode = editing.mode, entry = editing.entry;
     var nm = inName.value.trim().slice(0,40) || "مناسبة";
 
-    /* nothing is changed until the file is there to write to */
-    ensureFile().then(function(ok){
-      if(!ok) return;
-
-      if(mode === "occ"){
-        if(isoOf(entry.n) === v) delete state.overrides[entry.id];
-        else state.overrides[entry.id] = {n: numFromIso(v), hy: entry.hy};
-      } else if(mode === "custom"){
-        var c = null;
-        for(var i=0;i<state.custom.length;i++){ if(state.custom[i].id === entry.id) c = state.custom[i]; }
-        if(!c) return;
-        c.name = nm;
-        c.date = v;
-      } else {
-        state.custom.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:nm, date:v});
-      }
-      closeSheet(); render();
-      return persist();
-    });
+    if(mode === "occ"){
+      if(isoOf(entry.n) === v) delete state.overrides[entry.id];
+      else state.overrides[entry.id] = {n: numFromIso(v), hy: entry.hy};
+    } else if(mode === "custom"){
+      var c = null;
+      for(var i=0;i<state.custom.length;i++){ if(state.custom[i].id === entry.id) c = state.custom[i]; }
+      if(!c) return;
+      c.name = nm;
+      c.date = v;
+    } else {
+      state.custom.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:nm, date:v});
+    }
+    closeSheet(); render();
+    return persist();
   }
 
   btnSave.addEventListener("click", saveSheet);
 
   btnReset.addEventListener("click", function(){
-    if(!editing || editing.mode !== "occ") return;
-    var id = editing.entry.id;
-    ensureFile().then(function(ok){
-      if(!ok) return;
-      delete state.overrides[id];
-      closeSheet(); render();
-      return persist();
-    });
+    if(!editing || editing.mode !== "occ" || !fileHandle) return;
+    delete state.overrides[editing.entry.id];
+    closeSheet(); render();
+    return persist();
   });
 
   btnDel.addEventListener("click", function(){
-    if(!editing || editing.mode !== "custom") return;
-    var id = editing.entry.id;
-    ensureFile().then(function(ok){
-      if(!ok) return;
-      state.custom = state.custom.filter(function(c){ return c.id !== id; });
-      closeSheet(); render();
-      return persist();
-    });
+    if(!editing || editing.mode !== "custom" || !fileHandle) return;
+    state.custom = state.custom.filter(function(c){ return c.id !== editing.entry.id; });
+    closeSheet(); render();
+    return persist();
   });
 
   btnCancel.addEventListener("click", closeSheet);
